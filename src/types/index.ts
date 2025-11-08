@@ -1,4 +1,6 @@
-export type AppState = "selecting-source" | "requesting-permission" | "welcome" | "loading" | "captioning";
+export type AppMode = "vlm" | "sam";
+
+export type AppState = "selecting-mode" | "selecting-source" | "requesting-permission" | "welcome" | "loading" | "captioning" | "segmenting";
 
 export type VideoSourceType = "webcam" | "file";
 

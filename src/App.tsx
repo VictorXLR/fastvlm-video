@@ -4,15 +4,29 @@ import CaptioningView from "./components/CaptioningView";
 import WelcomeScreen from "./components/WelcomeScreen";
 import WebcamPermissionDialog from "./components/WebcamPermissionDialog";
 import VideoSourceSelector from "./components/VideoSourceSelector";
-import type { AppState, VideoSourceType } from "./types";
+import { ModeSelector } from "./components/ModeSelector";
+import { SAMView } from "./components/SAMView";
+import type { AppState, VideoSourceType, AppMode } from "./types";
 
 export default function App() {
-  const [appState, setAppState] = useState<AppState>("selecting-source");
+  const [appMode, setAppMode] = useState<AppMode | null>(null);
+  const [appState, setAppState] = useState<AppState>("selecting-mode");
   const [videoSourceType, setVideoSourceType] = useState<VideoSourceType | null>(null);
   const [webcamStream, setWebcamStream] = useState<MediaStream | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [isVideoReady, setIsVideoReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const handleModeSelect = useCallback((mode: AppMode) => {
+    setAppMode(mode);
+    if (mode === "sam") {
+      // SAM mode goes straight to loading
+      setAppState("loading");
+    } else {
+      // VLM mode requires video source selection
+      setAppState("selecting-source");
+    }
+  }, []);
 
   const handleWebcamSelected = useCallback(() => {
     setVideoSourceType("webcam");
@@ -35,8 +49,12 @@ export default function App() {
   }, []);
 
   const handleLoadingComplete = useCallback(() => {
-    setAppState("captioning");
-  }, []);
+    if (appMode === "sam") {
+      setAppState("segmenting");
+    } else {
+      setAppState("captioning");
+    }
+  }, [appMode]);
 
   const playVideo = useCallback(async (video: HTMLVideoElement) => {
     try {
@@ -113,6 +131,8 @@ export default function App() {
 
   const videoBlurState = useMemo(() => {
     switch (appState) {
+      case "selecting-mode":
+        return "blur(20px) brightness(0.2) saturate(0.5)";
       case "selecting-source":
         return "blur(20px) brightness(0.2) saturate(0.5)";
       case "requesting-permission":
@@ -122,6 +142,8 @@ export default function App() {
       case "loading":
         return "blur(8px) brightness(0.4) saturate(0.8)";
       case "captioning":
+        return "none";
+      case "segmenting":
         return "none";
       default:
         return "blur(20px) brightness(0.2) saturate(0.5)";
@@ -147,7 +169,11 @@ export default function App() {
         />
       )}
 
-      {appState !== "captioning" && <div className="absolute inset-0 bg-gray-900/80 backdrop-blur-sm" />}
+      {appState !== "captioning" && appState !== "segmenting" && (
+        <div className="absolute inset-0 bg-gray-900/80 backdrop-blur-sm" />
+      )}
+
+      {appState === "selecting-mode" && <ModeSelector onModeSelect={handleModeSelect} />}
 
       {appState === "selecting-source" && (
         <VideoSourceSelector onWebcamSelected={handleWebcamSelected} onVideoFileSelected={handleVideoFileSelected} />
@@ -157,9 +183,11 @@ export default function App() {
 
       {appState === "welcome" && <WelcomeScreen onStart={handleStart} />}
 
-      {appState === "loading" && <LoadingScreen onComplete={handleLoadingComplete} />}
+      {appState === "loading" && <LoadingScreen onComplete={handleLoadingComplete} mode={appMode || "vlm"} />}
 
       {appState === "captioning" && <CaptioningView videoRef={videoRef} isVideoFile={videoSourceType === "file"} />}
+
+      {appState === "segmenting" && <SAMView videoRef={videoRef} />}
     </div>
   );
 }

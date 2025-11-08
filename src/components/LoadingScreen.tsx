@@ -1,19 +1,37 @@
 import { useEffect, useState } from "react";
 import { useVLMContext } from "../context/useVLMContext";
+import { useSAMContext } from "../context/useSAMContext";
 import GlassContainer from "./GlassContainer";
 import { GLASS_EFFECTS } from "../constants";
+import type { AppMode } from "../types";
 
 interface LoadingScreenProps {
   onComplete: () => void;
+  mode: AppMode;
 }
 
-export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
+export default function LoadingScreen({ onComplete, mode }: LoadingScreenProps) {
   const [progress, setProgress] = useState(0);
   const [currentStep, setCurrentStep] = useState("Initializing...");
   const [isError, setIsError] = useState(false);
   const [hasStartedLoading, setHasStartedLoading] = useState(false);
 
-  const { loadModel, isLoaded, isLoading } = useVLMContext();
+  const vlmContext = useVLMContext();
+  const samContext = useSAMContext();
+
+  // Select the appropriate context based on mode
+  const { loadModel, isLoaded, isLoading } =
+    mode === "sam"
+      ? {
+          loadModel: samContext.loadModel,
+          isLoaded: samContext.isReady(),
+          isLoading: samContext.modelState === "loading",
+        }
+      : {
+          loadModel: vlmContext.loadModel,
+          isLoaded: vlmContext.isLoaded,
+          isLoading: vlmContext.isLoading,
+        };
 
   useEffect(() => {
     // Prevent multiple loading attempts
@@ -34,16 +52,25 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
         }
 
         // Load the actual AI model
-        await loadModel((message) => {
-          setCurrentStep(message);
-          if (message.includes("Loading processor")) {
-            setProgress(10);
-          } else if (message.includes("Processor loaded")) {
-            setProgress(20);
-          } else if (message.includes("Model loaded")) {
-            setProgress(80);
-          }
-        });
+        if (mode === "sam") {
+          // SAM mode - simpler loading without progress callback
+          setCurrentStep("Loading SAM model...");
+          setProgress(20);
+          await loadModel();
+          setProgress(80);
+        } else {
+          // VLM mode - with progress callback
+          await loadModel((message) => {
+            setCurrentStep(message);
+            if (message.includes("Loading processor")) {
+              setProgress(10);
+            } else if (message.includes("Processor loaded")) {
+              setProgress(20);
+            } else if (message.includes("Model loaded")) {
+              setProgress(80);
+            }
+          });
+        }
 
         setCurrentStep("Ready to start!");
         setProgress(100);
@@ -59,7 +86,7 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
     };
 
     loadModelAndProgress();
-  }, [hasStartedLoading, isLoading, isLoaded, loadModel, onComplete]);
+  }, [hasStartedLoading, isLoading, isLoaded, loadModel, onComplete, mode]);
 
   // Handle case where model is already loaded
   useEffect(() => {
@@ -94,7 +121,9 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
               )}
             </div>
 
-            <h2 className="text-2xl font-bold text-gray-100">{isError ? "Loading Failed" : "Loading AI Model"}</h2>
+            <h2 className="text-2xl font-bold text-gray-100">
+              {isError ? "Loading Failed" : mode === "sam" ? "Loading SAM Model" : "Loading VLM Model"}
+            </h2>
 
             <p className={`${isError ? "text-red-400" : "text-gray-400"}`}>{currentStep}</p>
           </div>
