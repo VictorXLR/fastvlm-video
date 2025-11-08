@@ -1,4 +1,12 @@
-export type AppState = "requesting-permission" | "welcome" | "loading" | "captioning";
+export type AppState = "selecting-source" | "requesting-permission" | "welcome" | "loading" | "captioning";
+
+export type VideoSourceType = "webcam" | "file";
+
+export interface VideoSource {
+  type: VideoSourceType;
+  stream?: MediaStream;
+  file?: File;
+}
 
 export interface GlassEffectProps {
   baseFrequency?: number;

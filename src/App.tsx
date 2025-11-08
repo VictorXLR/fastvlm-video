@@ -3,13 +3,27 @@ import LoadingScreen from "./components/LoadingScreen";
 import CaptioningView from "./components/CaptioningView";
 import WelcomeScreen from "./components/WelcomeScreen";
 import WebcamPermissionDialog from "./components/WebcamPermissionDialog";
-import type { AppState } from "./types";
+import VideoSourceSelector from "./components/VideoSourceSelector";
+import type { AppState, VideoSourceType } from "./types";
 
 export default function App() {
-  const [appState, setAppState] = useState<AppState>("requesting-permission");
+  const [appState, setAppState] = useState<AppState>("selecting-source");
+  const [videoSourceType, setVideoSourceType] = useState<VideoSourceType | null>(null);
   const [webcamStream, setWebcamStream] = useState<MediaStream | null>(null);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
   const [isVideoReady, setIsVideoReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const handleWebcamSelected = useCallback(() => {
+    setVideoSourceType("webcam");
+    setAppState("requesting-permission");
+  }, []);
+
+  const handleVideoFileSelected = useCallback((file: File) => {
+    setVideoFile(file);
+    setVideoSourceType("file");
+    setAppState("welcome");
+  }, []);
 
   const handlePermissionGranted = useCallback((stream: MediaStream) => {
     setWebcamStream(stream);
@@ -35,6 +49,7 @@ export default function App() {
   const setupVideo = useCallback(
     (video: HTMLVideoElement, stream: MediaStream) => {
       video.srcObject = stream;
+      video.src = "";
 
       const handleCanPlay = () => {
         setIsVideoReady(true);
@@ -50,20 +65,56 @@ export default function App() {
     [playVideo],
   );
 
-  useEffect(() => {
-    if (webcamStream && videoRef.current) {
-      const video = videoRef.current;
+  const setupVideoFile = useCallback(
+    (video: HTMLVideoElement, file: File) => {
+      const url = URL.createObjectURL(file);
+      video.src = url;
+      video.srcObject = null;
+      video.load();
 
+      const handleCanPlay = () => {
+        setIsVideoReady(true);
+        playVideo(video);
+      };
+
+      video.addEventListener("canplay", handleCanPlay, { once: true });
+
+      return () => {
+        video.removeEventListener("canplay", handleCanPlay);
+        URL.revokeObjectURL(url);
+      };
+    },
+    [playVideo],
+  );
+
+  useEffect(() => {
+    if (webcamStream && videoRef.current && videoSourceType === "webcam") {
+      const video = videoRef.current;
+      video.src = "";
       video.srcObject = null;
       video.load();
 
       const cleanup = setupVideo(video, webcamStream);
       return cleanup;
     }
-  }, [webcamStream, setupVideo]);
+  }, [webcamStream, setupVideo, videoSourceType]);
+
+  useEffect(() => {
+    if (videoFile && videoRef.current && videoSourceType === "file") {
+      const video = videoRef.current;
+      video.srcObject = null;
+      video.src = "";
+      video.load();
+
+      const cleanup = setupVideoFile(video, videoFile);
+      return cleanup;
+    }
+  }, [videoFile, setupVideoFile, videoSourceType]);
 
   const videoBlurState = useMemo(() => {
     switch (appState) {
+      case "selecting-source":
+        return "blur(20px) brightness(0.2) saturate(0.5)";
       case "requesting-permission":
         return "blur(20px) brightness(0.2) saturate(0.5)";
       case "welcome":
@@ -81,12 +132,13 @@ export default function App() {
     <div className="App relative h-screen overflow-hidden">
       <div className="absolute inset-0 bg-gray-900" />
 
-      {webcamStream && (
+      {(webcamStream || videoFile) && (
         <video
           ref={videoRef}
           autoPlay
-          muted
+          muted={videoSourceType === "webcam"}
           playsInline
+          loop={videoSourceType === "file"}
           className="absolute inset-0 w-full h-full object-cover transition-all duration-1000 ease-out"
           style={{
             filter: videoBlurState,
@@ -97,13 +149,17 @@ export default function App() {
 
       {appState !== "captioning" && <div className="absolute inset-0 bg-gray-900/80 backdrop-blur-sm" />}
 
+      {appState === "selecting-source" && (
+        <VideoSourceSelector onWebcamSelected={handleWebcamSelected} onVideoFileSelected={handleVideoFileSelected} />
+      )}
+
       {appState === "requesting-permission" && <WebcamPermissionDialog onPermissionGranted={handlePermissionGranted} />}
 
       {appState === "welcome" && <WelcomeScreen onStart={handleStart} />}
 
       {appState === "loading" && <LoadingScreen onComplete={handleLoadingComplete} />}
 
-      {appState === "captioning" && <CaptioningView videoRef={videoRef} />}
+      {appState === "captioning" && <CaptioningView videoRef={videoRef} isVideoFile={videoSourceType === "file"} />}
     </div>
   );
 }

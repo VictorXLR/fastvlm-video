@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import WebcamCapture from "./WebcamCapture";
+import MediaControls from "./MediaControls";
 import DraggableContainer from "./DraggableContainer";
 import PromptInput from "./PromptInput";
 import LiveCaption from "./LiveCaption";
@@ -8,6 +8,7 @@ import { PROMPTS, TIMING } from "../constants";
 
 interface CaptioningViewProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
+  isVideoFile?: boolean;
 }
 
 function useCaptioningLoop(
@@ -67,7 +68,7 @@ function useCaptioningLoop(
   }, [isRunning, isLoaded, runInference, promptRef, videoRef]);
 }
 
-export default function CaptioningView({ videoRef }: CaptioningViewProps) {
+export default function CaptioningView({ videoRef, isVideoFile = false }: CaptioningViewProps) {
   const [caption, setCaption] = useState<string>("");
   const [isLoopRunning, setIsLoopRunning] = useState<boolean>(true);
   const [currentPrompt, setCurrentPrompt] = useState<string>(PROMPTS.default);
@@ -106,7 +107,13 @@ export default function CaptioningView({ videoRef }: CaptioningViewProps) {
   return (
     <div className="absolute inset-0 text-white">
       <div className="relative w-full h-full">
-        <WebcamCapture isRunning={isLoopRunning} onToggleRunning={handleToggleLoop} error={error} />
+        <MediaControls
+          videoRef={videoRef}
+          isRunning={isLoopRunning}
+          onToggleRunning={handleToggleLoop}
+          error={error}
+          isVideoFile={isVideoFile}
+        />
 
         {/* Draggable Prompt Input - Bottom Left */}
         <DraggableContainer initialPosition="bottom-left">
