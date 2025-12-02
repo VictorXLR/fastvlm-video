@@ -1,0 +1,16 @@
+# Python dependencies for ONNX model conversion and upload
+
+# Core dependencies
+optimum[exporters]>=1.16.0
+transformers>=4.46.0
+torch>=2.1.0
+onnx>=1.15.0
+onnxruntime>=1.16.0
+
+# HuggingFace Hub for uploading
+huggingface_hub>=0.20.0
+
+# Additional utilities
+accelerate>=0.25.0
+sentencepiece>=0.1.99
+protobuf>=3.20.0

@@ -1,1 +1,18 @@
 node_modules
+
+# ONNX model conversion outputs
+onnx_models/
+*.onnx
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+dist/
+*.egg-info/

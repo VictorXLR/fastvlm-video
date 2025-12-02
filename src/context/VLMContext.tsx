@@ -5,8 +5,24 @@ import type { VLMContextValue } from "../types/vlm";
 
 const VLMContext = createContext<VLMContextValue | null>(null);
 
-const MODEL_ID = "onnx-community/FastVLM-0.5B-ONNX";
-const MAX_NEW_TOKENS = 512;
+// Model Configuration
+// -----------------------------------------------------------------
+// Ministral 3B: A 3B parameter vision-language model with superior
+// performance, multilingual support (40+ languages), and 128k context.
+//
+// To use Ministral 3B:
+// 1. Convert the model to ONNX: See CONVERSION.md for instructions
+// 2. Upload to HuggingFace Hub
+// 3. Update MODEL_ID below to your uploaded model
+//
+// Example: const MODEL_ID = "your-username/Ministral-3-3B-ONNX";
+// -----------------------------------------------------------------
+
+// Available Models:
+// - FastVLM-0.5B: Lightweight, fast (500M params, ~1GB)
+// - Ministral-3B: Better accuracy, multilingual (3B params, ~2-6GB depending on quantization)
+const MODEL_ID = "onnx-community/FastVLM-0.5B-ONNX"; // Change this after ONNX conversion
+const MAX_NEW_TOKENS = 512; // Ministral 3B supports up to 128k context
 
 export { VLMContext };
 

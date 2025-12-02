@@ -14,6 +14,8 @@ short_description: Real-time video captioning powered by FastVLM
 
 Real-time video captioning powered by Vision Language Models, running entirely in your browser with WebGPU acceleration.
 
+> **🆕 NEW**: Now supports **Ministral 3B**! See [Quick Start Guide](./QUICKSTART_MINISTRAL.md) to upgrade from FastVLM-0.5B to the more powerful Ministral-3-3B model.
+
 ## Overview
 
 FastVLM WebGPU is a privacy-focused web application that brings AI-powered video captioning directly to your browser. Using the lightweight FastVLM-0.5B model, it analyzes video frames from your webcam or uploaded videos and generates descriptive captions in real-time—all without sending any data to external servers.
@@ -104,11 +106,21 @@ The entire pipeline runs client-side using WebGPU for hardware acceleration, ens
 
 ## Model Details
 
+### Current Model: FastVLM-0.5B
 - **Model**: FastVLM-0.5B (ONNX format)
 - **Parameters**: 500 million
 - **Quantization**: 4-bit (Q4) for decoder and vision encoder, fp16 for embeddings
 - **Max Tokens**: 512 tokens per inference
 - **Format**: ONNX Runtime Web with WebGPU backend
+
+### Ministral 3B Support (New!)
+This application now supports **Ministral-3-3B**, a state-of-the-art 3B parameter vision-language model with:
+- ✅ **Superior Vision Understanding**: 6x more parameters than FastVLM
+- ✅ **Multilingual**: 40+ languages including English, French, Spanish, German, Chinese, Japanese
+- ✅ **Extended Context**: 128k-256k token context window
+- ✅ **Apache 2.0 License**: Fully open source
+
+**To use Ministral 3B**: See [CONVERSION.md](./CONVERSION.md) for instructions on converting and deploying the model.
 
 ## Browser Compatibility
 
