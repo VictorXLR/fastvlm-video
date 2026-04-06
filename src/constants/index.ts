@@ -1,15 +1,8 @@
-export const GLASS_EFFECTS = {
-  BASE_FREQUENCY: 0.008,
-  NUM_OCTAVES: 2,
-  SCALE: 77,
-  COLORS: {
-    DEFAULT_BG: "rgba(0, 0, 0, 0.25)",
-    SUCCESS_BG: "rgba(0, 50, 0, 0.25)",
-    ERROR_BG: "rgba(50, 0, 0, 0.25)",
-    BUTTON_BG: "rgba(59, 130, 246, 0.25)",
-    HIGHLIGHT: "rgba(255, 255, 255, 0.15)",
-    TEXT: "#ffffff",
-  },
+export const GLASS_COLORS = {
+  DEFAULT_BG: "rgba(0, 0, 0, 0.25)",
+  SUCCESS_BG: "rgba(0, 50, 0, 0.25)",
+  ERROR_BG: "rgba(50, 0, 0, 0.25)",
+  BUTTON_BG: "rgba(59, 130, 246, 0.25)",
 } as const;
 
 export const LAYOUT = {

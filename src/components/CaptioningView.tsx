@@ -3,7 +3,9 @@ import MediaControls from "./MediaControls";
 import DraggableContainer from "./DraggableContainer";
 import PromptInput from "./PromptInput";
 import LiveCaption from "./LiveCaption";
+import FaceDistanceDisplay from "./FaceDistanceDisplay";
 import { useVLMContext } from "../context/useVLMContext";
+import { useFaceDistance } from "../context/useFaceDistance";
 import { PROMPTS, TIMING } from "../constants";
 
 interface CaptioningViewProps {
@@ -19,9 +21,13 @@ function useCaptioningLoop(
   onError: (error: string) => void,
 ) {
   const { isLoaded, runInference } = useVLMContext();
+  const { isEnabled: isFaceDistanceEnabled, detect: detectFace } =
+    useFaceDistance();
   const abortControllerRef = useRef<AbortController | null>(null);
   const onCaptionUpdateRef = useRef(onCaptionUpdate);
   const onErrorRef = useRef(onError);
+  const isFaceDistanceEnabledRef = useRef(isFaceDistanceEnabled);
+  const detectFaceRef = useRef(detectFace);
 
   useEffect(() => {
     onCaptionUpdateRef.current = onCaptionUpdate;
@@ -32,6 +38,14 @@ function useCaptioningLoop(
   }, [onError]);
 
   useEffect(() => {
+    isFaceDistanceEnabledRef.current = isFaceDistanceEnabled;
+  }, [isFaceDistanceEnabled]);
+
+  useEffect(() => {
+    detectFaceRef.current = detectFace;
+  }, [detectFace]);
+
+  useEffect(() => {
     abortControllerRef.current?.abort();
     if (!isRunning || !isLoaded) return;
 
@@ -40,25 +54,40 @@ function useCaptioningLoop(
     const video = videoRef.current;
     const captureLoop = async () => {
       while (!signal.aborted) {
-        if (video && video.readyState >= 2 && !video.paused && video.videoWidth > 0) {
+        if (
+          video &&
+          video.readyState >= 2 &&
+          !video.paused &&
+          video.videoWidth > 0
+        ) {
           try {
+            if (isFaceDistanceEnabledRef.current) {
+              detectFaceRef.current(video);
+            }
             const currentPrompt = promptRef.current || "";
-            const result = await runInference(video, currentPrompt, onCaptionUpdateRef.current);
+            const result = await runInference(
+              video,
+              currentPrompt,
+              onCaptionUpdateRef.current,
+            );
             if (result && !signal.aborted) onCaptionUpdateRef.current(result);
           } catch (error) {
             if (!signal.aborted) {
-              const message = error instanceof Error ? error.message : String(error);
+              const message =
+                error instanceof Error ? error.message : String(error);
               onErrorRef.current(message);
               console.error("Error processing frame:", error);
             }
           }
         }
         if (signal.aborted) break;
-        await new Promise((resolve) => setTimeout(resolve, TIMING.FRAME_CAPTURE_DELAY));
+        await new Promise((resolve) =>
+          setTimeout(resolve, TIMING.FRAME_CAPTURE_DELAY),
+        );
       }
     };
 
-    // NB: Wrap with a setTimeout to ensure abort controller can run before starting the loop
+    // NB: wrap with a setTimeout to ensure abort controller can run before starting the loop
     // This is necessary for React's strict mode which calls effects twice in development.
     setTimeout(captureLoop, 0);
 
@@ -68,11 +97,20 @@ function useCaptioningLoop(
   }, [isRunning, isLoaded, runInference, promptRef, videoRef]);
 }
 
-export default function CaptioningView({ videoRef, isVideoFile = false }: CaptioningViewProps) {
+export default function CaptioningView({
+  videoRef,
+  isVideoFile = false,
+}: CaptioningViewProps) {
   const [caption, setCaption] = useState<string>("");
   const [isLoopRunning, setIsLoopRunning] = useState<boolean>(true);
   const [currentPrompt, setCurrentPrompt] = useState<string>(PROMPTS.default);
   const [error, setError] = useState<string | null>(null);
+  const {
+    toggle: toggleFaceTracking,
+    isEnabled: isFaceDistanceEnabled,
+    distanceCM,
+  } = useFaceDistance();
+  const { isLoaded } = useVLMContext();
 
   // Use ref to store current prompt to avoid loop restarts
   const promptRef = useRef<string>(currentPrompt);
@@ -92,7 +130,13 @@ export default function CaptioningView({ videoRef, isVideoFile = false }: Captio
     setCaption(`Error: ${errorMessage}`);
   }, []);
 
-  useCaptioningLoop(videoRef, isLoopRunning, promptRef, handleCaptionUpdate, handleError);
+  useCaptioningLoop(
+    videoRef,
+    isLoopRunning,
+    promptRef,
+    handleCaptionUpdate,
+    handleError,
+  );
 
   const handlePromptChange = useCallback((prompt: string) => {
     setCurrentPrompt(prompt);
@@ -103,6 +147,10 @@ export default function CaptioningView({ videoRef, isVideoFile = false }: Captio
     setIsLoopRunning((prev) => !prev);
     if (error) setError(null);
   }, [error]);
+
+  const handleToggleFaceTracking = useCallback(() => {
+    toggleFaceTracking();
+  }, [toggleFaceTracking]);
 
   return (
     <div className="absolute inset-0 text-white">
@@ -122,7 +170,22 @@ export default function CaptioningView({ videoRef, isVideoFile = false }: Captio
 
         {/* Draggable Live Caption - Bottom Right */}
         <DraggableContainer initialPosition="bottom-right">
-          <LiveCaption caption={caption} isRunning={isLoopRunning} error={error} />
+          <LiveCaption
+            caption={caption}
+            isRunning={isLoopRunning}
+            error={error}
+          />
+        </DraggableContainer>
+
+        {/* Draggable Face Distance Display - Top Left */}
+        <DraggableContainer initialPosition="top-left">
+          <FaceDistanceDisplay
+            distanceCM={distanceCM}
+            isEnabled={isFaceDistanceEnabled}
+            isReady={isLoaded}
+            initError={error}
+            onToggle={handleToggleFaceTracking}
+          />
         </DraggableContainer>
       </div>
     </div>

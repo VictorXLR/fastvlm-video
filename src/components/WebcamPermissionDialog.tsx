@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import GlassContainer from "./GlassContainer";
 import GlassButton from "./GlassButton";
-import { GLASS_EFFECTS } from "../constants";
+import { GLASS_COLORS } from "../constants";
 
 const ERROR_TYPES = {
   HTTPS: "https",
@@ -248,7 +248,7 @@ export default function WebcamPermissionDialog({ onPermissionGranted }: WebcamPe
       <div className="max-w-md w-full space-y-6">
         <GlassContainer
           className="rounded-3xl shadow-2xl"
-          bgColor={error ? GLASS_EFFECTS.COLORS.ERROR_BG : GLASS_EFFECTS.COLORS.DEFAULT_BG}
+          bgColor={error ? GLASS_COLORS.ERROR_BG : GLASS_COLORS.DEFAULT_BG}
         >
           <div className="p-8 text-center space-y-6">
             <div className="space-y-4">

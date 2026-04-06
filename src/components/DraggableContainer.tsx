@@ -1,13 +1,12 @@
-import { useRef, useState, useEffect, useCallback, type ReactNode } from "react";
+import {
+  useRef,
+  useState,
+  useEffect,
+  useCallback,
+  type ReactNode,
+} from "react";
 
 import { LAYOUT } from "../constants";
-
-interface DraggableContainerProps {
-  children: ReactNode;
-  initialPosition: "bottom-left" | "bottom-right" | { x: number; y: number };
-  className?: string;
-  onDimensionsReady?: (dimensions: { width: number; height: number }) => void;
-}
 
 interface Position {
   x: number;
@@ -19,25 +18,54 @@ interface Dimensions {
   height: number;
 }
 
-const clampPosition = (position: Position, maxX: number, maxY: number): Position => ({
-  x: Math.max(0, Math.min(position.x, maxX)),
-  y: Math.max(0, Math.min(position.y, maxY)),
-});
+interface DraggableContainerProps {
+  children: ReactNode;
+  initialPosition: "top-left" | "bottom-left" | "bottom-right" | Position;
+  className?: string;
+  onDimensionsReady?: (dimensions: Dimensions) => void;
+}
 
-const getBasePosition = (position: "bottom-left" | "bottom-right", dimensions: Dimensions): Position => {
+const clampPosition = (
+  position: Position,
+  maxX: number,
+  maxY: number,
+): Position => {
+  if (!position) {
+    return { x: 0, y: 0 };
+  }
+  return {
+    x: Math.max(0, Math.min(position.x, maxX)),
+    y: Math.max(0, Math.min(position.y, maxY)),
+  };
+};
+
+const getBasePosition = (
+  position: "top-left" | "bottom-left" | "bottom-right",
+  dimensions: Dimensions,
+): Position => {
   const { width, height } = dimensions;
+  const defaultMargin = LAYOUT.MARGINS.DEFAULT;
+  const bottomMargin = LAYOUT.MARGINS.BOTTOM;
 
   switch (position) {
+    case "top-left":
+      return {
+        x: defaultMargin,
+        y: defaultMargin,
+      };
     case "bottom-left":
       return {
-        x: LAYOUT.MARGINS.DEFAULT,
-        y: window.innerHeight - height - LAYOUT.MARGINS.BOTTOM,
+        x: defaultMargin,
+        y: window.innerHeight - height - bottomMargin,
       };
     case "bottom-right":
       return {
-        x: window.innerWidth - width - LAYOUT.MARGINS.DEFAULT,
-        y: window.innerHeight - height - LAYOUT.MARGINS.BOTTOM,
+        x: window.innerWidth - width - defaultMargin,
+        y: window.innerHeight - height - bottomMargin,
       };
+    default:
+      console.warn("DraggableContainer: Unknown initialPosition:", position);
+      return { x: 0, y: 0 };
   }
 };
 
@@ -80,6 +108,15 @@ export default function DraggableContainer({
       : basePosition;
   }, [dimensions, initialPosition, hasBeenDragged, relativeOffset]);
 
+  const constrainToViewport = useCallback((pos: Position) => {
+    if (!containerRef.current || !pos) return pos || { x: 0, y: 0 };
+
+    const maxX = window.innerWidth - containerRef.current.offsetWidth;
+    const maxY = window.innerHeight - containerRef.current.offsetHeight;
+
+    return clampPosition(pos, maxX, maxY);
+  }, []);
+
   const updateDimensions = useCallback(
     (newDimensions: Dimensions) => {
       setDimensions(newDimensions);
@@ -91,22 +128,19 @@ export default function DraggableContainer({
     [onDimensionsReady, hasBeenDragged],
   );
 
-  const constrainToViewport = useCallback((pos: Position) => {
-    if (!containerRef.current) return pos;
-
-    const maxX = window.innerWidth - containerRef.current.offsetWidth;
-    const maxY = window.innerHeight - containerRef.current.offsetHeight;
-
-    return clampPosition(pos, maxX, maxY);
-  }, []);
-
   useEffect(() => {
     if (!isInitialized && dimensions.width > 0 && !hasBeenDragged) {
       const newPosition = calculatePosition();
       setPosition(constrainToViewport(newPosition));
       setIsInitialized(true);
     }
-  }, [isInitialized, dimensions.width, hasBeenDragged, calculatePosition, constrainToViewport]);
+  }, [
+    isInitialized,
+    dimensions.width,
+    hasBeenDragged,
+    calculatePosition,
+    constrainToViewport,
+  ]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -166,7 +200,14 @@ export default function DraggableContainer({
       document.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseup", handleMouseUp);
     };
-  }, [isDragging, dragOffset, position, initialPosition, dimensions, constrainToViewport]);
+  }, [
+    isDragging,
+    dragOffset,
+    position,
+    initialPosition,
+    dimensions,
+    constrainToViewport,
+  ]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (!containerRef.current) return;

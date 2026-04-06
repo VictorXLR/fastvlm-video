@@ -1,10 +1,9 @@
 import { useRef, useCallback, type ReactNode } from "react";
-import type { GlassEffectProps } from "../types";
-import GlassFilters from "./GlassFilters";
 
-interface GlassContainerProps extends GlassEffectProps {
+interface GlassContainerProps {
   children: ReactNode;
   className?: string;
+  bgColor?: string;
   onClick?: (e: React.MouseEvent) => void;
   onMouseDown?: (e: React.MouseEvent) => void;
   role?: string;
@@ -17,7 +16,6 @@ export default function GlassContainer({
   children,
   className = "",
   bgColor = "rgba(0, 0, 0, 0.25)",
-  highlight = "rgba(255, 255, 255, 0.15)",
   onClick,
   onMouseDown,
   role,
@@ -28,16 +26,14 @@ export default function GlassContainer({
 
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
     if (!specularRef.current) return;
-
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-
     specularRef.current.style.background = `radial-gradient(
       circle at ${x}px ${y}px,
-      rgba(255,255,255,0.15) 0%,
-      rgba(255,255,255,0.05) 30%,
-      rgba(255,255,255,0) 60%
+      rgba(255,255,255,0.12) 0%,
+      rgba(255,255,255,0.04) 40%,
+      transparent 70%
     )`;
   }, []);
 
@@ -49,49 +45,37 @@ export default function GlassContainer({
 
   return (
     <div
-      className={`glass-container relative overflow-hidden ${className}`}
+      className={`relative overflow-hidden ${className}`}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       onClick={onClick}
       onMouseDown={onMouseDown}
       role={role}
-      style={
-        {
-          "--bg-color": bgColor,
-          "--highlight": highlight,
-          "--text": "#ffffff",
-          ...style,
-        } as React.CSSProperties
-      }
+      style={style}
       {...ariaProps}
     >
-      <GlassFilters />
-      {/* Glass layers */}
+      {/* Backdrop blur */}
       <div
-        className="glass-filter absolute inset-0 backdrop-blur-md z-10"
+        className="absolute inset-0 backdrop-blur-md"
+        style={{ borderRadius: "inherit" }}
+      />
+      {/* Tinted overlay */}
+      <div
+        className="absolute inset-0"
         style={{
-          filter: "url(#glass-distortion) saturate(120%) brightness(1.15)",
+          background: bgColor,
           borderRadius: "inherit",
+          border: "1px solid rgba(255, 255, 255, 0.08)",
         }}
       />
-      <div
-        className="glass-overlay absolute inset-0 z-20"
-        style={{
-          background: "var(--bg-color)",
-          borderRadius: "inherit",
-        }}
-      />
+      {/* Specular highlight (follows mouse) */}
       <div
         ref={specularRef}
-        className="glass-specular absolute inset-0 z-30"
-        style={{
-          boxShadow: "inset 1px 1px 1px var(--highlight)",
-          borderRadius: "inherit",
-        }}
+        className="absolute inset-0 pointer-events-none"
+        style={{ borderRadius: "inherit" }}
       />
-
       {/* Content */}
-      <div className="glass-content relative z-40">{children}</div>
+      <div className="relative z-10">{children}</div>
     </div>
   );
 }

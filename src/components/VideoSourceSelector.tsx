@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import GlassContainer from "./GlassContainer";
 import GlassButton from "./GlassButton";
-import { GLASS_EFFECTS } from "../constants";
+import { GLASS_COLORS } from "../constants";
 
 interface VideoSourceSelectorProps {
   onWebcamSelected: () => void;
@@ -129,7 +129,7 @@ export default function VideoSourceSelector({ onWebcamSelected, onVideoFileSelec
 
         {/* Info Card */}
         <GlassContainer
-          bgColor={GLASS_EFFECTS.COLORS.DEFAULT_BG}
+          bgColor={GLASS_COLORS.DEFAULT_BG}
           className="rounded-2xl shadow-2xl"
         >
           <div className="p-4 text-center">

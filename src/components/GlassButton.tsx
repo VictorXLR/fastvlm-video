@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import GlassContainer from "./GlassContainer";
-import { GLASS_EFFECTS } from "../constants";
+import { GLASS_COLORS } from "../constants";
 
 interface GlassButtonProps {
   children: ReactNode;
@@ -16,7 +16,7 @@ export default function GlassButton({
   onClick,
   className = "",
   disabled = false,
-  bgColor = GLASS_EFFECTS.COLORS.BUTTON_BG,
+  bgColor = GLASS_COLORS.BUTTON_BG,
   ...ariaProps
 }: GlassButtonProps) {
   return (

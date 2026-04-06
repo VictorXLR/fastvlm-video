@@ -1,4 +1,4 @@
-import { PROMPTS, GLASS_EFFECTS } from "../constants";
+import { PROMPTS, GLASS_COLORS } from "../constants";
 import GlassContainer from "./GlassContainer";
 
 interface LiveCaptionProps {
@@ -18,7 +18,7 @@ export default function LiveCaption({ caption, isRunning, error }: LiveCaptionPr
 
   return (
     <GlassContainer
-      bgColor={error ? GLASS_EFFECTS.COLORS.ERROR_BG : GLASS_EFFECTS.COLORS.DEFAULT_BG}
+      bgColor={error ? GLASS_COLORS.ERROR_BG : GLASS_COLORS.DEFAULT_BG}
       className={`w-150 h-45 rounded-2xl shadow-2xl hover:scale-105 transition-transform duration-200 ${
         error ? "border border-red-500/30" : ""
       }`}

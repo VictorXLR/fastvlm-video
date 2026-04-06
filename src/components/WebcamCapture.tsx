@@ -1,6 +1,6 @@
 import GlassButton from "./GlassButton";
 import GlassContainer from "./GlassContainer";
-import { GLASS_EFFECTS } from "../constants";
+import { GLASS_COLORS } from "../constants";
 
 interface WebcamCaptureProps {
   isRunning: boolean;
@@ -11,10 +11,10 @@ interface WebcamCaptureProps {
 export default function WebcamCapture({ isRunning, onToggleRunning, error }: WebcamCaptureProps) {
   const hasError = Boolean(error);
   const [statusText, statusColor, containerBgColor] = hasError
-    ? ["Error", "bg-red-500", GLASS_EFFECTS.COLORS.ERROR_BG]
+    ? ["Error", "bg-red-500", GLASS_COLORS.ERROR_BG]
     : isRunning
-      ? ["Live", "bg-green-500 animate-pulse", GLASS_EFFECTS.COLORS.DEFAULT_BG]
-      : ["Paused", "bg-red-500", GLASS_EFFECTS.COLORS.DEFAULT_BG];
+      ? ["Live", "bg-green-500 animate-pulse", GLASS_COLORS.DEFAULT_BG]
+      : ["Paused", "bg-red-500", GLASS_COLORS.DEFAULT_BG];
 
   return (
     <>

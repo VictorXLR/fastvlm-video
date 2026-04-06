@@ -1,7 +1,7 @@
 import HfIcon from "./HfIcon";
 import GlassContainer from "./GlassContainer";
 import GlassButton from "./GlassButton";
-import { GLASS_EFFECTS } from "../constants";
+import { GLASS_COLORS } from "../constants";
 
 interface WelcomeScreenProps {
   onStart: () => void;
@@ -35,7 +35,7 @@ export default function WelcomeScreen({ onStart }: WelcomeScreenProps) {
 
         {/* Webcam Status Card */}
         <GlassContainer
-          bgColor={GLASS_EFFECTS.COLORS.SUCCESS_BG}
+          bgColor={GLASS_COLORS.SUCCESS_BG}
           className="rounded-2xl shadow-2xl hover:scale-105 transition-transform duration-200"
           role="status"
           aria-label="Camera status"

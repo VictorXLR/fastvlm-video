@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useVLMContext } from "../context/useVLMContext";
 import GlassContainer from "./GlassContainer";
-import { GLASS_EFFECTS } from "../constants";
+import { GLASS_COLORS } from "../constants";
 
 interface LoadingScreenProps {
   onComplete: () => void;
@@ -74,7 +74,7 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
     <div className="absolute inset-0 text-white flex items-center justify-center p-8" style={{ opacity: 1 }}>
       <GlassContainer
         className="max-w-md w-full rounded-3xl shadow-2xl"
-        bgColor={isError ? GLASS_EFFECTS.COLORS.ERROR_BG : GLASS_EFFECTS.COLORS.DEFAULT_BG}
+        bgColor={isError ? GLASS_COLORS.ERROR_BG : GLASS_COLORS.DEFAULT_BG}
       >
         <div className="p-8 text-center space-y-8">
           <div className="space-y-4">
