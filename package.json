@@ -1,7 +1,7 @@
 {
   "name": "fastvlm-webgpu",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,7 @@
     "format": "prettier --write . --print-width 120"
   },
   "dependencies": {
-    "@huggingface/transformers": "^3.8.1",
+    "@huggingface/transformers": "^4.0.1",
     "@mediapipe/tasks-vision": "^0.10.34",
     "@tailwindcss/vite": "^4.2.2",
     "react": "^19.2.4",
