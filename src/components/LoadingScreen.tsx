@@ -1,19 +1,26 @@
 import { useEffect, useState } from "react";
 import { useVLMContext } from "../context/useVLMContext";
+import { useEmbeddingContext } from "../context/useEmbeddingContext";
 import GlassContainer from "./GlassContainer";
 import { GLASS_COLORS } from "../constants";
+import type { AppMode } from "../types/embedding";
 
 interface LoadingScreenProps {
+  mode: AppMode;
   onComplete: () => void;
 }
 
-export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
+export default function LoadingScreen({ mode, onComplete }: LoadingScreenProps) {
   const [progress, setProgress] = useState(0);
   const [currentStep, setCurrentStep] = useState("Initializing...");
   const [isError, setIsError] = useState(false);
   const [hasStartedLoading, setHasStartedLoading] = useState(false);
 
-  const { loadModel, isLoaded, isLoading } = useVLMContext();
+  const vlm = useVLMContext();
+  const embedding = useEmbeddingContext();
+  const { loadModel, isLoaded, isLoading } = mode === "caption" ? vlm : embedding;
+  // The embedding model falls back to WASM; captioning is too slow without WebGPU
+  const requiresWebGPU = mode === "caption";
 
   useEffect(() => {
     // Prevent multiple loading attempts
@@ -27,7 +34,7 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
         setProgress(5);
 
         // Check for WebGPU support first
-        if (!navigator.gpu) {
+        if (requiresWebGPU && !navigator.gpu) {
           setCurrentStep("WebGPU not available in this browser");
           setIsError(true);
           return;
@@ -59,7 +66,7 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
     };
 
     loadModelAndProgress();
-  }, [hasStartedLoading, isLoading, isLoaded, loadModel, onComplete]);
+  }, [hasStartedLoading, isLoading, isLoaded, loadModel, onComplete, requiresWebGPU]);
 
   // Handle case where model is already loaded
   useEffect(() => {

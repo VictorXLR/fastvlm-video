@@ -2,13 +2,26 @@ import { useRef, useState } from "react";
 import GlassContainer from "./GlassContainer";
 import GlassButton from "./GlassButton";
 import { GLASS_COLORS } from "../constants";
+import type { AppMode } from "../types/embedding";
+
+const MODES: { value: AppMode; label: string; description: string }[] = [
+  { value: "caption", label: "Caption", description: "FastVLM-0.5B describes each frame" },
+  { value: "match", label: "Match", description: "EmbeddingGemma 2 ranks frames against your labels" },
+];
 
 interface VideoSourceSelectorProps {
+  mode: AppMode;
+  onModeChange: (mode: AppMode) => void;
   onWebcamSelected: () => void;
   onVideoFileSelected: (file: File) => void;
 }
 
-export default function VideoSourceSelector({ onWebcamSelected, onVideoFileSelected }: VideoSourceSelectorProps) {
+export default function VideoSourceSelector({
+  mode,
+  onModeChange,
+  onWebcamSelected,
+  onVideoFileSelected,
+}: VideoSourceSelectorProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
@@ -49,6 +62,27 @@ export default function VideoSourceSelector({ onWebcamSelected, onVideoFileSelec
           </div>
         </GlassContainer>
 
+        {/* Mode Selection Card */}
+        <GlassContainer className="rounded-2xl shadow-2xl" role="radiogroup" aria-label="Analysis mode">
+          <div className="p-4 grid grid-cols-2 gap-3">
+            {MODES.map(({ value, label, description }) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={mode === value}
+                onClick={() => onModeChange(value)}
+                className={`rounded-xl p-3 text-left border transition-colors ${
+                  mode === value ? "bg-blue-500/25 border-blue-400/50" : "border-white/10 hover:bg-white/10"
+                }`}
+              >
+                <div className="text-gray-100 font-medium">{label}</div>
+                <div className="text-gray-400 text-xs">{description}</div>
+              </button>
+            ))}
+          </div>
+        </GlassContainer>
+
         {/* Source Selection Card */}
         <GlassContainer
           className="rounded-2xl shadow-2xl"
@@ -60,7 +94,7 @@ export default function VideoSourceSelector({ onWebcamSelected, onVideoFileSelec
               Choose Video Source
             </h2>
             <p className="text-gray-300 text-sm mb-6 text-center">
-              Select your video source to start captioning
+              Select your video source to start {mode === "caption" ? "captioning" : "matching"}
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

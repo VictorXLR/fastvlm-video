@@ -30,6 +30,10 @@ FastVLM WebGPU is a privacy-focused web application that brings AI-powered video
 - **🚀 GPU Accelerated**: Leverages WebGPU for fast, efficient inference
 - **♿ Accessible**: Built with ARIA labels and semantic HTML
 
+## EmbeddingGemma 2 Match Mode (in progress)
+
+Choose **Match** on the source screen to run [EmbeddingGemma 2](https://huggingface.co/google/embeddinggemma-2) instead of FastVLM. Each frame is embedded with the model's vision encoder and ranked against the text labels you type (one per line), all in the browser. It uses WebGPU when available and falls back to WASM otherwise. See [docs/embeddinggemma-2-plan.md](docs/embeddinggemma-2-plan.md) for the roadmap.
+
 ## Technologies
 
 - **React 19** with TypeScript for type-safe UI development

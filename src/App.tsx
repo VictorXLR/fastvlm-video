@@ -4,6 +4,8 @@ import VideoSourceSelector from "./components/VideoSourceSelector";
 import WebcamPermissionDialog from "./components/WebcamPermissionDialog";
 import LoadingScreen from "./components/LoadingScreen";
 import CaptioningView from "./components/CaptioningView";
+import MatchingView from "./components/MatchingView";
+import type { AppMode } from "./types/embedding";
 
 type AppState =
   | "welcome"
@@ -21,6 +23,7 @@ interface VideoSource {
 export default function App() {
   const [appState, setAppState] = useState<AppState>("welcome");
   const [videoSource, setVideoSource] = useState<VideoSource | null>(null);
+  const [mode, setMode] = useState<AppMode>("caption");
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const handleStart = useCallback(() => {
@@ -76,6 +79,8 @@ export default function App() {
       {appState === "welcome" && <WelcomeScreen onStart={handleStart} />}
       {appState === "selecting-source" && (
         <VideoSourceSelector
+          mode={mode}
+          onModeChange={setMode}
           onWebcamSelected={handleWebcamSelected}
           onVideoFileSelected={handleVideoFileSelected}
         />
@@ -86,10 +91,16 @@ export default function App() {
         />
       )}
       {appState === "loading" && (
-        <LoadingScreen onComplete={handleLoadingComplete} />
+        <LoadingScreen mode={mode} onComplete={handleLoadingComplete} />
       )}
-      {appState === "captioning" && (
+      {appState === "captioning" && mode === "caption" && (
         <CaptioningView
+          videoRef={videoRef}
+          isVideoFile={videoSource?.type === "file"}
+        />
+      )}
+      {appState === "captioning" && mode === "match" && (
+        <MatchingView
           videoRef={videoRef}
           isVideoFile={videoSource?.type === "file"}
         />

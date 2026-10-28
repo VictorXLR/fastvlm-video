@@ -45,3 +45,28 @@ export const PROMPTS = {
   fallbackCaption: "Waiting for first caption...",
   processingMessage: "Starting analysis...",
 } as const;
+
+export const EMBEDDING = {
+  MODEL_ID: "onnx-community/embeddinggemma-2-ONNX",
+  // Task prefixes from the EmbeddingGemma 2 model card. Media inputs take no prefix.
+  QUERY_PREFIX: "task: search result | query: ",
+  DOCUMENT_PREFIX: "title: none | text: ",
+  // Frames are downscaled before preprocessing; the image processor resizes to its own
+  // soft-token budget anyway, so this only saves CPU work on large frames.
+  MAX_FRAME_SIDE: 768,
+  LABEL_DEBOUNCE: 500,
+  MAX_RESULTS: 8,
+} as const;
+
+export const MATCH_LABELS = {
+  defaults: [
+    "a person smiling",
+    "a person holding a phone",
+    "a cup of coffee",
+    "a dog or a cat",
+    "an empty room",
+    "a computer screen with code",
+  ],
+  placeholder: "One label per line, e.g. a person waving",
+  fallbackMessage: "Waiting for first frame...",
+} as const;
