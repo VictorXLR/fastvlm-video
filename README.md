@@ -114,6 +114,12 @@ The entire pipeline runs client-side using WebGPU for hardware acceleration, ens
 
 Only the selected ONNX model is loaded. Its first download can be large, and the larger models require more GPU memory. Reload the app to pick a different model. Inference stays in the browser, and all models receive individual frames, not the whole video or its audio.
 
+### First-report latency
+
+Model loading starts when you click **Start**, while you choose a camera or an upload. The first default caption uses a frame capped at 640 pixels on its longest edge and a 64-token budget. Custom prompts and subsequent captions keep their original frame size and token budget.
+
+To diagnose a slow first run, inspect the local Performance timeline for `fastvlm:model-load`, `fastvlm:first-inference-to-text`, and `fastvlm:first-report-complete` (measured from source selection). Compare a cold run with a repeat run; the first visit may still need to download the weights. No timings are uploaded.
+
 Run the preset and prompt checks with npm test.
 
 ## Browser Compatibility

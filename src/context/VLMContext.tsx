@@ -1,10 +1,4 @@
 import React, { createContext, useState, useRef, useCallback } from "react";
-import {
-  AutoProcessor,
-  AutoModelForImageTextToText,
-  RawImage,
-  TextStreamer,
-} from "@huggingface/transformers";
 import type {
   Processor,
   PreTrainedModel,
@@ -13,10 +7,9 @@ import type {
 import type { VLMContextValue } from "../types/vlm";
 import { buildModelPrompt } from "../constants/models";
 import type { ModelPreset } from "../constants/models";
+import { getReportBudget } from "../utils/firstReport";
 
 const VLMContext = createContext<VLMContextValue | null>(null);
-
-const MAX_NEW_TOKENS = 512;
 
 export { VLMContext };
 
@@ -25,21 +18,22 @@ export const VLMProvider: React.FC<React.PropsWithChildren> = ({
 }) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingStep, setLoadingStep] = useState("Starting WebGPU…");
   const [error, setError] = useState<string | null>(null);
 
-  const processorRef = useRef<Processor | null>(null);
-  const loadedPreset = useRef<ModelPreset | null>(null);
-  const modelRef = useRef<PreTrainedModel | null>(null);
+  const loaded = useRef<{
+    preset: ModelPreset;
+    processor: Processor;
+    model: PreTrainedModel;
+    runtime: typeof import("@huggingface/transformers");
+  } | null>(null);
   const loadPromiseRef = useRef<Promise<void> | null>(null);
   const inferenceLock = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const loadModel = useCallback(
-    async (preset: ModelPreset, onProgress?: (msg: string) => void) => {
-      if (isLoaded) {
-        onProgress?.("Model already loaded!");
-        return;
-      }
+    async (preset: ModelPreset) => {
+      if (loaded.current?.preset.id === preset.id) return;
 
       if (loadPromiseRef.current) {
         return loadPromiseRef.current;
@@ -48,19 +42,29 @@ export const VLMProvider: React.FC<React.PropsWithChildren> = ({
       setIsLoading(true);
       setError(null);
 
-      loadPromiseRef.current = (async () => {
+      loadPromiseRef.current = Promise.resolve().then(async () => {
         try {
-          onProgress?.("Loading processor...");
-          const processor = await AutoProcessor.from_pretrained(preset.id);
-          if (!processor.tokenizer) throw new Error("The selected model does not provide a tokenizer.");
-          onProgress?.("Processor loaded. Loading model...");
-          modelRef.current = await AutoModelForImageTextToText.from_pretrained(
-            preset.id,
-            { device: "webgpu", ...(preset.dtype ? { dtype: preset.dtype } : {}) },
-          );
-          processorRef.current = processor;
-          loadedPreset.current = preset;
-          onProgress?.("Model loaded successfully!");
+          if (!navigator.gpu) throw new Error("WebGPU is not available in this browser.");
+          const runtime = await import("@huggingface/transformers");
+          setLoadingStep("Loading model weights and image processor…");
+          performance.mark("fastvlm:model-load-start");
+          const [processorResult, modelResult] = await Promise.allSettled([
+            runtime.AutoProcessor.from_pretrained(preset.id),
+            runtime.AutoModelForImageTextToText.from_pretrained(
+              preset.id,
+              { device: "webgpu", ...(preset.dtype ? { dtype: preset.dtype } : {}) },
+            ),
+          ]);
+          if (modelResult.status === "rejected") throw modelResult.reason;
+          const model = modelResult.value;
+          if (processorResult.status === "rejected" || !processorResult.value.tokenizer) {
+            await model.dispose();
+            throw processorResult.status === "rejected"
+              ? processorResult.reason
+              : new Error("The selected model does not provide a tokenizer.");
+          }
+          loaded.current = { preset, processor: processorResult.value, model, runtime };
+          performance.measure("fastvlm:model-load", "fastvlm:model-load-start");
           setIsLoaded(true);
         } catch (e) {
           const errorMessage = e instanceof Error ? e.message : String(e);
@@ -71,11 +75,11 @@ export const VLMProvider: React.FC<React.PropsWithChildren> = ({
           setIsLoading(false);
           loadPromiseRef.current = null;
         }
-      })();
+      });
 
       return loadPromiseRef.current;
     },
-    [isLoaded],
+    [],
   );
 
   const runInference = useCallback(
@@ -83,6 +87,7 @@ export const VLMProvider: React.FC<React.PropsWithChildren> = ({
       video: HTMLVideoElement,
       instruction: string,
       onTextUpdate?: (text: string) => void,
+      quickReport = false,
     ): Promise<string> => {
       if (inferenceLock.current) {
         console.log("Inference already running, skipping frame");
@@ -91,33 +96,37 @@ export const VLMProvider: React.FC<React.PropsWithChildren> = ({
       inferenceLock.current = true;
 
       try {
-        if (!processorRef.current || !modelRef.current || !loadedPreset.current) {
+        if (!loaded.current) {
           throw new Error("Model/processor not loaded");
         }
+        const { preset, processor, model, runtime } = loaded.current;
 
         if (!canvasRef.current) {
           canvasRef.current = document.createElement("canvas");
         }
         const canvas = canvasRef.current;
 
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+        const { width, height, maxNewTokens } = getReportBudget(
+          video.videoWidth, video.videoHeight, quickReport,
+        );
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
 
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
         if (!ctx) throw new Error("Could not get canvas context");
 
-        ctx.drawImage(video, 0, 0);
+        ctx.drawImage(video, 0, 0, width, height);
 
         const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const rawImg = new RawImage(frame.data, frame.width, frame.height, 4);
-        const { messages, options } = buildModelPrompt(loadedPreset.current, instruction);
-        const prompt = processorRef.current.apply_chat_template(messages, options);
-        const inputs = await processorRef.current(rawImg, prompt, {
+        const rawImg = new runtime.RawImage(frame.data, frame.width, frame.height, 4);
+        const { messages, options } = buildModelPrompt(preset, instruction);
+        const prompt = processor.apply_chat_template(messages, options);
+        const inputs = await processor(rawImg, prompt, {
           add_special_tokens: false,
         });
 
         let streamed = "";
-        const streamer = new TextStreamer(processorRef.current.tokenizer!, {
+        const streamer = new runtime.TextStreamer(processor.tokenizer!, {
           skip_prompt: true,
           skip_special_tokens: true,
           callback_function: (t: string) => {
@@ -126,15 +135,15 @@ export const VLMProvider: React.FC<React.PropsWithChildren> = ({
           },
         });
 
-        const outputs = (await modelRef.current.generate({
+        const outputs = (await model.generate({
           ...inputs,
-          max_new_tokens: MAX_NEW_TOKENS,
+          max_new_tokens: maxNewTokens,
           do_sample: false,
           streamer,
           repetition_penalty: 1.2,
         })) as Tensor;
 
-        const decoded = processorRef.current.batch_decode(
+        const decoded = processor.batch_decode(
           outputs.slice(null, [inputs.input_ids.dims.at(-1), null]),
           {
             skip_special_tokens: true,
@@ -153,6 +162,7 @@ export const VLMProvider: React.FC<React.PropsWithChildren> = ({
       value={{
         isLoaded,
         isLoading,
+        loadingStep,
         error,
         loadModel,
         runInference,

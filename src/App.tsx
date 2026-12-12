@@ -6,6 +6,7 @@ import LoadingScreen from "./components/LoadingScreen";
 import CaptioningView from "./components/CaptioningView";
 import { DEFAULT_MODEL } from "./constants/models";
 import type { ModelPreset } from "./constants/models";
+import { useVLMContext } from "./context/useVLMContext";
 
 type AppState =
   | "welcome"
@@ -25,21 +26,28 @@ export default function App() {
   const [model, setModel] = useState<ModelPreset>(DEFAULT_MODEL);
   const [videoSource, setVideoSource] = useState<VideoSource | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const { loadModel } = useVLMContext();
 
   const handleStart = useCallback(() => {
+    performance.mark("fastvlm:start");
     setAppState("selecting-source");
-  }, []);
+    // Load only the explicitly selected preset, while the user picks a source.
+    // The provider exposes any error to the loading screen.
+    void loadModel(model).catch(() => {});
+  }, [loadModel, model]);
 
   const handleWebcamSelected = useCallback(() => {
     setAppState("requesting-permission");
   }, []);
 
   const handleVideoFileSelected = useCallback((file: File) => {
+    performance.mark("fastvlm:source-selected");
     setVideoSource({ type: "file", file });
     setAppState("loading");
   }, []);
 
   const handlePermissionGranted = useCallback((stream: MediaStream) => {
+    performance.mark("fastvlm:source-selected");
     setVideoSource({ type: "webcam", stream });
     setAppState("loading");
   }, []);
@@ -50,18 +58,23 @@ export default function App() {
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || appState !== "captioning" || !videoSource) return;
+    if (!video || !videoSource) return;
 
     if (videoSource.type === "webcam" && videoSource.stream) {
       video.srcObject = videoSource.stream;
-      video.play().catch(console.error);
+      // A muted camera can decode while the model is still loading.
+      void video.play().catch(console.error);
     } else if (videoSource.type === "file" && videoSource.file) {
       const url = URL.createObjectURL(videoSource.file);
       video.src = url;
-      video.play().catch(console.error);
+      video.load();
       return () => URL.revokeObjectURL(url);
     }
-  }, [appState, videoSource]);
+  }, [videoSource]);
+
+  useEffect(() => {
+    if (appState === "captioning") void videoRef.current?.play().catch(console.error);
+  }, [appState]);
 
   return (
     <div className="relative w-screen h-screen bg-black overflow-hidden">
@@ -70,7 +83,7 @@ export default function App() {
         className={`absolute inset-0 w-full h-full object-cover ${
           appState === "captioning" ? "" : "hidden"
         }`}
-        autoPlay
+        preload="auto"
         playsInline
         muted={videoSource?.type === "webcam"}
         loop={videoSource?.type === "file"}
