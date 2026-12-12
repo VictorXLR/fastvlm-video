@@ -4,6 +4,8 @@ import VideoSourceSelector from "./components/VideoSourceSelector";
 import WebcamPermissionDialog from "./components/WebcamPermissionDialog";
 import LoadingScreen from "./components/LoadingScreen";
 import CaptioningView from "./components/CaptioningView";
+import { DEFAULT_MODEL } from "./constants/models";
+import type { ModelPreset } from "./constants/models";
 
 type AppState =
   | "welcome"
@@ -20,6 +22,7 @@ interface VideoSource {
 
 export default function App() {
   const [appState, setAppState] = useState<AppState>("welcome");
+  const [model, setModel] = useState<ModelPreset>(DEFAULT_MODEL);
   const [videoSource, setVideoSource] = useState<VideoSource | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -73,9 +76,10 @@ export default function App() {
         loop={videoSource?.type === "file"}
       />
 
-      {appState === "welcome" && <WelcomeScreen onStart={handleStart} />}
+      {appState === "welcome" && <WelcomeScreen model={model} onModelChange={setModel} onStart={handleStart} />}
       {appState === "selecting-source" && (
         <VideoSourceSelector
+          model={model}
           onWebcamSelected={handleWebcamSelected}
           onVideoFileSelected={handleVideoFileSelected}
         />
@@ -86,7 +90,7 @@ export default function App() {
         />
       )}
       {appState === "loading" && (
-        <LoadingScreen onComplete={handleLoadingComplete} />
+        <LoadingScreen model={model} onComplete={handleLoadingComplete} />
       )}
       {appState === "captioning" && (
         <CaptioningView

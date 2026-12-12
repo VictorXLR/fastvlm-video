@@ -16,7 +16,7 @@ Real-time video captioning powered by Vision Language Models, running entirely i
 
 ## Overview
 
-FastVLM WebGPU is a privacy-focused web application that brings AI-powered video captioning directly to your browser. Using the lightweight FastVLM-0.5B model, it analyzes video frames from your webcam or uploaded videos and generates descriptive captions in real-time—all without sending any data to external servers.
+FastVLM WebGPU is a privacy-focused web application that brings AI-powered video captioning directly to your browser. Using FastVLM or one of the optional models below, it analyzes video frames from your webcam or uploaded videos and generates descriptive captions in real-time—all without sending any data to external servers.
 
 ## Features
 
@@ -43,7 +43,7 @@ FastVLM WebGPU is a privacy-focused web application that brings AI-powered video
 
 ### Prerequisites
 
-- Node.js 18+ or Bun runtime
+- Node.js 22.18+ (for build and tests) or Bun for development/build
 - A modern browser with WebGPU support (Chrome 113+, Edge 113+, or Opera 99+)
 
 ### Installation
@@ -84,19 +84,20 @@ bun run preview
 
 ## Usage
 
-1. **Choose Your Video Source**: Select either webcam or upload a video file
-2. **Grant Permissions**: Allow webcam access if using live video
-3. **Wait for Model Loading**: The FastVLM model will download and initialize (first time only)
-4. **Start Captioning**: Click "Start Captioning" to begin real-time analysis
-5. **Customize Prompts**: Enter custom instructions in the prompt box to guide the AI
-6. **View Live Captions**: Watch as captions stream in real-time based on the video content
+1. **Choose a Captioning Model**: Use the picker on the welcome screen, then click Start.
+2. **Choose Your Video Source**: Select either webcam or upload a video file
+3. **Grant Permissions**: Allow webcam access if using live video
+4. **Wait for Model Loading**: The selected model will download and initialize (first time only)
+5. **Start Captioning**: Click "Start Captioning" to begin real-time analysis
+6. **Customize Prompts**: Enter custom instructions in the prompt box to guide the AI
+7. **View Live Captions**: Watch as captions stream in real-time based on the video content
 
 ## How It Works
 
-FastVLM WebGPU uses a lightweight Vision Language Model (FastVLM-0.5B) optimized for browser inference:
+FastVLM WebGPU uses WebGPU-compatible vision-language models for browser inference:
 
 1. **Frame Capture**: Extracts frames from video at 50ms intervals using HTML5 Canvas API
-2. **Vision Encoding**: Processes frames through the vision encoder (Q4 quantized)
+2. **Vision Encoding**: Processes each frame through the selected model's vision encoder
 3. **Language Generation**: Generates captions using the decoder with custom prompts
 4. **Streaming Output**: Displays tokens as they're generated for real-time feedback
 
@@ -104,11 +105,16 @@ The entire pipeline runs client-side using WebGPU for hardware acceleration, ens
 
 ## Model Details
 
-- **Model**: FastVLM-0.5B (ONNX format)
-- **Parameters**: 500 million
-- **Quantization**: 4-bit (Q4) for decoder and vision encoder, fp16 for embeddings
-- **Max Tokens**: 512 tokens per inference
-- **Format**: ONNX Runtime Web with WebGPU backend
+| Model | Use |
+| --- | --- |
+| [FastVLM 0.5B](https://huggingface.co/onnx-community/FastVLM-0.5B-ONNX) | Original, lightweight default for live captioning |
+| [Liquid LFM2.5 VL 450M](https://huggingface.co/LiquidAI/LFM2.5-VL-450M-ONNX) | Compact alternative |
+| [Liquid LFM3 VL 2B](https://huggingface.co/onnx-community/LFM3-VL-2B-ONNX) | Larger frame-understanding alternative; thinking disabled for captioning |
+| [Ministral 3 3B Instruct](https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512-ONNX) | Larger multilingual alternative |
+
+Only the selected ONNX model is loaded. Its first download can be large, and the larger models require more GPU memory. Reload the app to pick a different model. Inference stays in the browser, and all models receive individual frames, not the whole video or its audio.
+
+Run the preset and prompt checks with npm test.
 
 ## Browser Compatibility
 

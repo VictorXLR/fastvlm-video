@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { useVLMContext } from "../context/useVLMContext";
 import GlassContainer from "./GlassContainer";
 import { GLASS_COLORS } from "../constants";
+import type { ModelPreset } from "../constants/models";
 
 interface LoadingScreenProps {
+  model: ModelPreset;
   onComplete: () => void;
 }
 
-export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
+export default function LoadingScreen({ model, onComplete }: LoadingScreenProps) {
   const [progress, setProgress] = useState(0);
   const [currentStep, setCurrentStep] = useState("Initializing...");
   const [isError, setIsError] = useState(false);
@@ -34,7 +36,7 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
         }
 
         // Load the actual AI model
-        await loadModel((message) => {
+        await loadModel(model, (message) => {
           setCurrentStep(message);
           if (message.includes("Loading processor")) {
             setProgress(10);
@@ -59,7 +61,7 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
     };
 
     loadModelAndProgress();
-  }, [hasStartedLoading, isLoading, isLoaded, loadModel, onComplete]);
+  }, [hasStartedLoading, isLoading, isLoaded, loadModel, model, onComplete]);
 
   // Handle case where model is already loaded
   useEffect(() => {
@@ -94,7 +96,7 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
               )}
             </div>
 
-            <h2 className="text-2xl font-bold text-gray-100">{isError ? "Loading Failed" : "Loading AI Model"}</h2>
+            <h2 className="text-2xl font-bold text-gray-100">{isError ? "Loading Failed" : "Loading " + model.label}</h2>
 
             <p className={`${isError ? "text-red-400" : "text-gray-400"}`}>{currentStep}</p>
           </div>

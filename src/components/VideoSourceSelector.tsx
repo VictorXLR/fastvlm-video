@@ -2,13 +2,15 @@ import { useRef, useState } from "react";
 import GlassContainer from "./GlassContainer";
 import GlassButton from "./GlassButton";
 import { GLASS_COLORS } from "../constants";
+import type { ModelPreset } from "../constants/models";
 
 interface VideoSourceSelectorProps {
+  model: ModelPreset;
   onWebcamSelected: () => void;
   onVideoFileSelected: (file: File) => void;
 }
 
-export default function VideoSourceSelector({ onWebcamSelected, onVideoFileSelected }: VideoSourceSelectorProps) {
+export default function VideoSourceSelector({ model, onWebcamSelected, onVideoFileSelected }: VideoSourceSelectorProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
@@ -37,13 +39,13 @@ export default function VideoSourceSelector({ onWebcamSelected, onVideoFileSelec
             <p className="text-xl text-gray-300 leading-relaxed">
               Real-time video captioning powered by{" "}
               <a
-                href="https://huggingface.co/onnx-community/FastVLM-0.5B-ONNX"
+                href={"https://huggingface.co/" + model.id}
                 className="text-blue-400 underline hover:text-blue-300 transition-colors"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="FastVLM-0.5B model on Hugging Face"
+                aria-label={model.label + " model on Hugging Face"}
               >
-                FastVLM-0.5B
+                {model.label}
               </a>
             </p>
           </div>

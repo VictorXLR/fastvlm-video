@@ -1,8 +1,10 @@
+import type { ModelPreset } from "../constants/models";
+
 export type VLMContextValue = {
   isLoaded: boolean;
   isLoading: boolean;
   error: string | null;
-  loadModel: (onProgress?: (msg: string) => void) => Promise<void>;
+  loadModel: (model: ModelPreset, onProgress?: (msg: string) => void) => Promise<void>;
   runInference: (
     video: HTMLVideoElement,
     instruction: string,
