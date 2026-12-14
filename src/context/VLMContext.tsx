@@ -9,12 +9,15 @@ import { buildModelPrompt } from "../constants/models";
 import type { ModelPreset } from "../constants/models";
 import { getReportBudget } from "../utils/firstReport";
 
+import type { FrameTracer } from "../utils/frameTrace";
+
 const VLMContext = createContext<VLMContextValue | null>(null);
 
 export { VLMContext };
 
-export const VLMProvider: React.FC<React.PropsWithChildren> = ({
+export const VLMProvider: React.FC<React.PropsWithChildren<{ tracer?: FrameTracer }>> = ({
   children,
+  tracer,
 }) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -94,6 +97,9 @@ export const VLMProvider: React.FC<React.PropsWithChildren> = ({
         return ""; // Return empty string to signal a skip
       }
       inferenceLock.current = true;
+      let trace: ReturnType<FrameTracer["startFrame"]> | undefined;
+      let phase: { end(): void } | undefined;
+      let outcome: "ok" | "error" = "error";
 
       try {
         if (!loaded.current) {
@@ -101,6 +107,8 @@ export const VLMProvider: React.FC<React.PropsWithChildren> = ({
         }
         const { preset, processor, model, runtime } = loaded.current;
 
+        trace = tracer?.startFrame(preset.id);
+        phase = trace?.startPhase("capture");
         if (!canvasRef.current) {
           canvasRef.current = document.createElement("canvas");
         }
@@ -118,6 +126,8 @@ export const VLMProvider: React.FC<React.PropsWithChildren> = ({
         ctx.drawImage(video, 0, 0, width, height);
 
         const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        phase?.end();
+        phase = trace?.startPhase("preprocess");
         const rawImg = new runtime.RawImage(frame.data, frame.width, frame.height, 4);
         const { messages, options } = buildModelPrompt(preset, instruction);
         const prompt = processor.apply_chat_template(messages, options);
@@ -125,11 +135,19 @@ export const VLMProvider: React.FC<React.PropsWithChildren> = ({
           add_special_tokens: false,
         });
 
+        phase?.end();
+        phase = trace?.startPhase("generate");
         let streamed = "";
         const streamer = new runtime.TextStreamer(processor.tokenizer!, {
           skip_prompt: true,
           skip_special_tokens: true,
+          ...(trace ? {
+            token_callback_function: (tokens: bigint[]) => {
+              if (tokens.length) trace.mark("firstToken");
+            },
+          } : {}),
           callback_function: (t: string) => {
+            if (trace && t.trim()) trace.mark("firstText");
             streamed += t;
             onTextUpdate?.(streamed.trim());
           },
@@ -143,18 +161,24 @@ export const VLMProvider: React.FC<React.PropsWithChildren> = ({
           repetition_penalty: 1.2,
         })) as Tensor;
 
+        phase?.end();
+        phase = trace?.startPhase("decode");
         const decoded = processor.batch_decode(
           outputs.slice(null, [inputs.input_ids.dims.at(-1), null]),
           {
             skip_special_tokens: true,
           },
         );
-        return decoded[0].trim();
+        const caption = decoded[0].trim();
+        outcome = "ok";
+        return caption;
       } finally {
         inferenceLock.current = false;
+        phase?.end();
+        trace?.end(outcome);
       }
     },
-    [],
+    [tracer],
   );
 
   return (

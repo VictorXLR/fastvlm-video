@@ -173,3 +173,13 @@ This project maintains the same license as the original Apple FastVLM WebGPU dem
 - Original FastVLM WebGPU implementation by Apple
 - [Hugging Face Transformers.js](https://huggingface.co/docs/transformers.js) team for the browser ML framework
 - FastVLM model researchers and contributors
+
+### Inspecting one captioned frame
+
+Open the app with `?xray=1` to show the latest frame's capture, preprocessing,
+generation, decode and total host elapsed times. First generated token and first
+streamed text are separate: a tokenizer can buffer text after a token arrives.
+Missing callbacks show as unavailable. This is app-level coverage, not WebGPU
+kernel timing; normal captioning does not enable the recorder or add GPU fences.
+An external recorder can implement the `FrameTracer` interface and pass it to
+`VLMProvider`.
