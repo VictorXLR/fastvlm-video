@@ -143,7 +143,7 @@ export const VLMProvider: React.FC<React.PropsWithChildren<{ tracer?: FrameTrace
           skip_special_tokens: true,
           ...(trace ? {
             token_callback_function: (tokens: bigint[]) => {
-              if (tokens.length) trace.mark("firstToken");
+              if (tokens.length) trace?.mark("firstToken");
             },
           } : {}),
           callback_function: (t: string) => {
