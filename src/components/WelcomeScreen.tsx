@@ -2,15 +2,19 @@ import HfIcon from "./HfIcon";
 import GlassContainer from "./GlassContainer";
 import GlassButton from "./GlassButton";
 import { GLASS_COLORS } from "../constants";
+import { getModelPreset, MODEL_PRESETS } from "../constants/models";
+import type { ModelPreset } from "../constants/models";
 
 interface WelcomeScreenProps {
+  model: ModelPreset;
+  onModelChange: (model: ModelPreset) => void;
   onStart: () => void;
 }
 
-export default function WelcomeScreen({ onStart }: WelcomeScreenProps) {
+export default function WelcomeScreen({ model, onModelChange, onStart }: WelcomeScreenProps) {
   return (
-    <div className="absolute inset-0 text-white flex items-center justify-center p-8">
-      <div className="max-w-2xl w-full space-y-8">
+    <div className="absolute inset-0 overflow-y-auto text-white p-4 sm:p-8">
+      <div className="max-w-2xl w-full min-h-full mx-auto flex flex-col justify-center gap-5 sm:gap-8">
         {/* Main Title Card */}
         <GlassContainer
           className="rounded-3xl shadow-2xl hover:scale-105 transition-transform duration-200"
@@ -21,13 +25,13 @@ export default function WelcomeScreen({ onStart }: WelcomeScreenProps) {
             <p className="text-xl text-gray-300 leading-relaxed">
               Real-time video captioning powered by{" "}
               <a
-                href="https://huggingface.co/onnx-community/FastVLM-0.5B-ONNX"
+                href={"https://huggingface.co/" + model.id}
                 className="text-blue-400 underline hover:text-blue-300 transition-colors"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="FastVLM-0.5B model on Hugging Face"
+                aria-label={model.label + " model on Hugging Face"}
               >
-                FastVLM-0.5B
+                {model.label}
               </a>
             </p>
           </div>
@@ -66,12 +70,12 @@ export default function WelcomeScreen({ onStart }: WelcomeScreenProps) {
                 <p className="text-gray-300">
                   You are about to load{" "}
                   <a
-                    href="https://huggingface.co/onnx-community/FastVLM-0.5B-ONNX"
+                    href={"https://huggingface.co/" + model.id}
                     className="text-blue-400 underline"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    FastVLM-0.5B
+                    {model.label}
                   </a>
                   , a powerful multimodal model optimized for in-browser inference.
                 </p>
@@ -106,6 +110,19 @@ export default function WelcomeScreen({ onStart }: WelcomeScreenProps) {
 
         {/* Start Button */}
         <div className="flex flex-col items-center space-y-4">
+          <div className="w-full max-w-sm space-y-1">
+            <label htmlFor="caption-model" className="block text-sm font-medium">Captioning model</label>
+            <select
+              id="caption-model"
+              value={model.id}
+              onChange={(event) => onModelChange(getModelPreset(event.target.value))}
+              aria-describedby="caption-model-description"
+              className="w-full rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-white"
+            >
+              {MODEL_PRESETS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            </select>
+            <p id="caption-model-description" className="text-sm text-gray-300">{model.description}</p>
+          </div>
           <GlassButton
             onClick={onStart}
             className="px-8 py-4 rounded-2xl"

@@ -7,6 +7,7 @@ import FaceDistanceDisplay from "./FaceDistanceDisplay";
 import { useVLMContext } from "../context/useVLMContext";
 import { useFaceDistance } from "../context/useFaceDistance";
 import { PROMPTS, TIMING } from "../constants";
+import { hasVideoFrame, waitForVideoFrame } from "../utils/firstReport";
 
 interface CaptioningViewProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -28,6 +29,7 @@ function useCaptioningLoop(
   const onErrorRef = useRef(onError);
   const isFaceDistanceEnabledRef = useRef(isFaceDistanceEnabled);
   const detectFaceRef = useRef(detectFace);
+  const hasReport = useRef(false);
 
   useEffect(() => {
     onCaptionUpdateRef.current = onCaptionUpdate;
@@ -52,25 +54,43 @@ function useCaptioningLoop(
     abortControllerRef.current = new AbortController();
     const signal = abortControllerRef.current.signal;
     const video = videoRef.current;
+    if (!video) return;
+    const publish = (text: string) => {
+      if (!text || signal.aborted) return;
+      if (!hasReport.current) {
+        hasReport.current = true;
+        performance.measure("fastvlm:first-report", "fastvlm:source-selected");
+        performance.measure("fastvlm:first-report-from-start", "fastvlm:start");
+        performance.measure("fastvlm:first-inference-to-text", "fastvlm:first-inference-start");
+      }
+      onCaptionUpdateRef.current(text);
+    };
     const captureLoop = async () => {
+      try {
+        if (!hasReport.current && !(await waitForVideoFrame(video, signal))) return;
+      } catch (error) {
+        if (!signal.aborted) onErrorRef.current(error instanceof Error ? error.message : String(error));
+        return;
+      }
       while (!signal.aborted) {
-        if (
-          video &&
-          video.readyState >= 2 &&
-          !video.paused &&
-          video.videoWidth > 0
-        ) {
+        if (hasVideoFrame(video) && (!video.paused || !hasReport.current)) {
           try {
-            if (isFaceDistanceEnabledRef.current) {
+            if (hasReport.current && isFaceDistanceEnabledRef.current) {
               detectFaceRef.current(video);
             }
             const currentPrompt = promptRef.current || "";
+            const firstAttempt = !hasReport.current;
+            if (firstAttempt) performance.mark("fastvlm:first-inference-start");
             const result = await runInference(
               video,
               currentPrompt,
-              onCaptionUpdateRef.current,
+              publish,
+              firstAttempt && currentPrompt === PROMPTS.default,
             );
-            if (result && !signal.aborted) onCaptionUpdateRef.current(result);
+            publish(result);
+            if (firstAttempt && result && !signal.aborted) {
+              performance.measure("fastvlm:first-report-complete", "fastvlm:source-selected");
+            }
           } catch (error) {
             if (!signal.aborted) {
               const message =
@@ -89,9 +109,10 @@ function useCaptioningLoop(
 
     // NB: wrap with a setTimeout to ensure abort controller can run before starting the loop
     // This is necessary for React's strict mode which calls effects twice in development.
-    setTimeout(captureLoop, 0);
+    const timer = setTimeout(captureLoop, 0);
 
     return () => {
+      clearTimeout(timer);
       abortControllerRef.current?.abort();
     };
   }, [isRunning, isLoaded, runInference, promptRef, videoRef]);
